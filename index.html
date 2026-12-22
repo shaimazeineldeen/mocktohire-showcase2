@@ -1,0 +1,3773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MockToHire — دراسة حالة وشوكيس التطبيق</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --teal: #229789;
+      --teal-dark: #166f64;
+      --teal-glow: rgba(34, 151, 137, 0.28);
+      --teal-light: #e5f5f3;
+      --navy: #14213D;
+      --navy-deep: #0d162b;
+      --bg: #F7F9F8;
+      --white: #ffffff;
+      --muted: #59667c;
+      --border: #dfe8e6;
+      --danger: #ef4444;
+      --warning: #d97706;
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 15px;
+      --shadow: 0 14px 34px rgba(20, 33, 61, 0.08);
+      --shadow-pop: 0 22px 48px rgba(20, 33, 61, 0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background: #e8efee;
+      color: var(--navy);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .brand-name, .sec-tag {
+      font-family: 'Readex Pro', 'Tajawal', sans-serif;
+    }
+
+    /* شريط التقدم العلوي */
+    .scroll-bar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, #6ef2e2, var(--teal), #38bdf8);
+      box-shadow: 0 0 12px var(--teal);
+      z-index: 9999;
+      transition: width 0.08s linear;
+    }
+
+    /* شريط التنقل التفاعلي للعرض المباشر */
+    .stage-nav {
+      position: static;
+      z-index: 900;
+      width: min(1380px, 95%);
+      margin: 10px auto 0;
+      background: rgba(13, 22, 43, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(110, 242, 226, 0.25);
+      border-radius: 18px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      box-shadow: 0 12px 28px rgba(13, 22, 43, 0.24);
+      transition: all 0.3s ease;
+    }
+
+    .stage-nav-header {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stage-nav-title {
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+
+    .mobile-menu-toggle {
+      background: var(--teal);
+      color: #fff;
+      border: 1px solid rgba(110, 242, 226, 0.45);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .mobile-menu-toggle:hover {
+      background: #29b3a3;
+    }
+
+    .stage-links {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .stage-link {
+      color: rgba(255,255,255,0.84);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .stage-link:hover,
+    .stage-link.active {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    .nav-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .present-btn {
+      background: rgba(110, 242, 226, 0.14);
+      color: #6ef2e2;
+      border: 1px solid rgba(110, 242, 226, 0.4);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .present-btn:hover,
+    .present-btn.active-mode {
+      background: #6ef2e2;
+      color: var(--navy-deep);
+    }
+
+    /* إشعار التفاعل */
+    .copy-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--navy-deep);
+      color: #fff;
+      border: 1px solid var(--teal);
+      padding: 9px 20px;
+      border-radius: 50px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.25);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 9999;
+    }
+
+    .copy-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .container {
+      width: min(1440px, 96%);
+      margin: 12px auto 24px;
+      border-radius: 26px;
+      background: var(--white);
+      box-shadow: 0 20px 70px rgba(20, 33, 61, 0.14);
+      overflow: hidden;
+    }
+
+    .hero,
+    section[id],
+    footer.thank-you {
+      scroll-margin-top: 20px;
+    }
+
+    body.fit-screen .hero,
+    body.fit-screen section[id],
+    body.fit-screen footer.thank-you {
+      min-height: calc(100vh - 68px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 36px 56px;
+    }
+
+    body.fit-screen .hero {
+      display: grid;
+    }
+
+    body.fit-screen .sec-header {
+      margin-bottom: 24px;
+    }
+
+    body.fit-screen .sec-header h2 {
+      font-size: clamp(24px, 2.4vw, 32px);
+      margin-bottom: 6px;
+    }
+
+    body.fit-screen .sec-header p {
+      font-size: 14.5px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ================= 1. HERO ================= */
+    .hero {
+      background: linear-gradient(125deg, var(--navy-deep) 0%, var(--navy) 48%, #165e57 100%);
+      color: var(--white);
+      padding: 56px 60px;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    .orb-1 {
+      width: 320px;
+      height: 320px;
+      background: var(--teal);
+      top: -90px;
+      left: -70px;
+      animation: driftOrb 9s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 240px;
+      height: 240px;
+      background: #4de8d5;
+      bottom: -80px;
+      right: 28%;
+      opacity: 0.22;
+      animation: driftOrb 11s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes driftOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(24px, -18px) scale(1.1); }
+    }
+
+    .hero-content { position: relative; z-index: 2; }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(110, 242, 226, 0.35);
+      padding: 6px 16px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6ef2e2;
+      box-shadow: 0 0 0 0 rgba(110, 242, 226, 0.8);
+      animation: pulseRing 2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(110, 242, 226, 0.75); }
+      70% { box-shadow: 0 0 0 10px rgba(110, 242, 226, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(110, 242, 226, 0); }
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 3.8vw, 46px);
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(90deg, #6ef2e2, #a7fff4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: clamp(15px, 1.3vw, 17px);
+      color: rgba(255,255,255,0.88);
+      margin-bottom: 20px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .btn-glow {
+      background: var(--teal);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 10px 24px rgba(34, 151, 137, 0.45);
+      transition: all 0.25s ease;
+    }
+
+    .btn-glow:hover {
+      transform: translateY(-2px);
+      background: #29b3a3;
+    }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.09);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      border: 1px solid rgba(255,255,255,0.25);
+      transition: all 0.25s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255,255,255,0.18);
+      transform: translateY(-2px);
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(8px);
+      padding: 9px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    .stat-pill strong { display: block; font-size: 15.5px; color: #6ef2e2; }
+    .stat-pill span { font-size: 12px; color: rgba(255,255,255,0.85); }
+
+    .hero-visual {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    @keyframes floatHeroVisual {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    .hero-visual img {
+      max-height: 410px;
+      max-width: 100%;
+      width: auto;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.42));
+      animation: floatHeroVisual 5.5s ease-in-out infinite;
+    }
+
+    /* ================= SECTIONS ================= */
+    section { padding: 48px 56px; position: relative; }
+    .bg-soft { background: var(--bg); }
+    .bg-teal-soft { background: linear-gradient(180deg, #eaf7f5 0%, #f7f9f8 100%); }
+
+    .sec-header {
+      text-align: center;
+      max-width: 820px;
+      margin: 0 auto 28px;
+    }
+
+    .sec-tag {
+      color: var(--teal-dark);
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-block;
+      background: var(--teal-light);
+      border: 1px solid rgba(34, 151, 137, 0.25);
+      padding: 4px 14px;
+      border-radius: 50px;
+      margin-bottom: 6px;
+    }
+
+    .sec-header h2 {
+      font-size: clamp(24px, 2.5vw, 32px);
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .sec-header p { color: var(--muted); font-size: 14.5px; }
+
+    .filter-chip {
+      background: var(--white);
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+      padding: 7px 16px;
+      border-radius: 50px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .filter-chip.active,
+    .filter-chip:hover {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal);
+    }
+
+    /* ================= 02. OVERVIEW ================= */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--teal), #5ce1d1);
+      transition: width 0.35s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-pop);
+      border-color: rgba(34, 151, 137, 0.45);
+    }
+
+    .card:hover::before { width: 100%; }
+
+    .card h3 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      margin-bottom: 10px;
+    }
+
+    .tools-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tool-chip {
+      background: var(--teal-light);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 151, 137, 0.25);
+      transition: all 0.22s ease;
+      cursor: pointer;
+    }
+
+    .tool-chip:hover,
+    .tool-chip.active-tool {
+      transform: translateY(-2px);
+      background: var(--teal);
+      color: var(--white);
+    }
+
+    .tool-note-box {
+      margin-top: 12px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: #f2fbf9;
+      border-right: 3px solid var(--teal);
+      font-size: 13px;
+      color: var(--navy);
+      min-height: 38px;
+    }
+
+    /* ================= 03. PROBLEM & SOLUTION ================= */
+    .band-teal {
+      background: linear-gradient(135deg, var(--teal) 0%, #146359 100%);
+      color: var(--white);
+    }
+
+    .band-teal .sec-header h2,
+    .band-teal .sec-header p { color: var(--white); }
+    .band-teal .sec-tag {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .ps-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .ps-box {
+      background: var(--white);
+      color: var(--navy);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      box-shadow: 0 18px 38px rgba(0,0,0,0.15);
+    }
+
+    .ps-box h3 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--bg);
+    }
+
+    .ps-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+      align-items: flex-start;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      transition: opacity 0.4s ease, transform 0.4s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .ps-item.shown-seq {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .ps-item.current-seq {
+      background: #eefaf8;
+      border-color: var(--teal);
+    }
+
+    .num-badge {
+      min-width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--navy);
+      color: var(--white);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .num-badge.teal { background: var(--teal); }
+
+    /* ================= 04. DESIGN PROCESS ================= */
+    .process-flow {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-card {
+      flex: 1;
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 18px 13px;
+      text-align: center;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, background 0.25s ease;
+    }
+
+    .step-card:hover,
+    .step-card.active-step {
+      transform: translateY(-5px);
+      border-color: var(--teal);
+      box-shadow: 0 18px 36px var(--teal-glow);
+      background: #f4fbf9;
+    }
+
+    .step-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--teal-light);
+      color: var(--teal);
+      font-weight: 700;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 10px;
+      border: 2px solid var(--teal);
+      transition: all 0.25s ease;
+    }
+
+    .step-card:hover .step-icon,
+    .step-card.active-step .step-icon {
+      background: var(--teal);
+      color: var(--white);
+    }
+
+    .step-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .step-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    .process-inspector {
+      margin-top: 16px;
+      background: var(--white);
+      border: 1px solid rgba(34, 151, 137, 0.35);
+      border-radius: 14px;
+      padding: 13px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .step-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--teal);
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ================= 05. PERSONAS ================= */
+    .personas-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .persona-row-block {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .persona-top-info {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .girl-role-badge {
+      display: inline-block;
+      background: var(--teal-light);
+      color: var(--teal-dark);
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 12px;
+      border-radius: 50px;
+      margin-bottom: 4px;
+    }
+
+    .persona-top-info h3 {
+      font-size: 18px;
+      color: var(--navy);
+      display: inline;
+      margin-left: 8px;
+    }
+
+    .girl-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 700;
+      display: inline;
+    }
+
+    .persona-callout-stage {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .arrow-callout {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arrow-callout.right-side { flex-direction: row; }
+    .arrow-callout.left-side { flex-direction: row-reverse; }
+
+    .callout-bubble {
+      flex: 1;
+      background: var(--bg);
+      border: 1.5px solid rgba(34, 151, 137, 0.35);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.5;
+    }
+
+    .callout-bubble strong {
+      display: block;
+      font-size: 11.5px;
+      color: var(--teal-dark);
+      margin-bottom: 2px;
+    }
+
+    .pointer-arrow {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--teal);
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .girl-photo-frame {
+      width: 120px;
+      height: 152px;
+      border-radius: 18px;
+      margin: 0 auto;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--teal), #6ef2e2);
+      box-shadow: 0 10px 22px rgba(34, 151, 137, 0.22);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .girl-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #ffffff;
+      display: block;
+    }
+
+    /* ================= 06. INFORMATION ARCHITECTURE ================= */
+    .ia-switch-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .ia-wrapper {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      display: none;
+    }
+
+    .ia-wrapper.active-ia { display: block; }
+    .ia-flow { min-width: 820px; }
+
+    .ia-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .ia-node {
+      background: var(--teal);
+      color: var(--white);
+      padding: 7px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .ia-node.navy { background: var(--navy); }
+    .ia-node.outline {
+      background: var(--white);
+      color: var(--teal-dark);
+      border: 1.5px solid var(--teal);
+      font-size: 12px;
+      padding: 6px 12px;
+    }
+
+    .ia-connector-v {
+      width: 2px;
+      height: 16px;
+      background: #94a3b8;
+      margin: 0 auto;
+    }
+
+    .ia-branches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 2px solid #94a3b8;
+    }
+
+    .ia-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 8px;
+      border-radius: 14px;
+    }
+
+    .ia-col.highlighted-col {
+      background: #eefaf8;
+      box-shadow: inset 0 0 0 2px var(--teal);
+    }
+
+    .ia-sub-item {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid rgba(34, 151, 137, 0.4);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .ia-sub-note {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .ia-detail-list {
+      width: 100%;
+      background: #f9fcfb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 18px 6px 8px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .ia-detail-list li { margin-bottom: 3px; line-height: 1.35; }
+
+    .ia-company-badge {
+      display: inline-block;
+      background: var(--teal-light);
+      color: var(--teal-dark);
+      border: 1px solid rgba(34, 151, 137, 0.35);
+      padding: 4px 14px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    /* ================= 07. COMPETITIVE ANALYSIS ================= */
+    .comp-matrix-box {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .comp-matrix {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: separate;
+      border-spacing: 8px;
+    }
+
+    .comp-matrix th,
+    .comp-matrix td {
+      padding: 10px;
+      border-radius: 12px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.22s ease;
+    }
+
+    .comp-matrix th.feature-col-head {
+      background: var(--teal);
+      color: var(--white);
+      width: 25%;
+    }
+
+    .comp-matrix th.competitor-head {
+      background: var(--teal-light);
+      color: var(--teal-dark);
+      width: 15%;
+    }
+
+    .comp-matrix td.feature-cell {
+      background: var(--teal);
+      color: var(--white);
+      cursor: pointer;
+    }
+
+    .comp-matrix tr:hover td.feature-cell { background: var(--teal-dark); }
+
+    .comp-matrix td.status-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .comp-matrix tr.highlight-row td.status-cell:first-of-type {
+      background: #dff6f3;
+      border-color: var(--teal);
+    }
+
+    .badge-ok {
+      display: inline-flex;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #6cc4b4;
+      color: var(--white);
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .badge-no {
+      display: inline-flex;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #d92323;
+      color: var(--white);
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* ================= 08. TYPOGRAPHY & COLOR SYSTEM ================= */
+    .brand-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .typo-showcase {
+      background: linear-gradient(145deg, var(--navy), var(--navy-deep));
+      color: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-pop);
+    }
+
+    .typo-big {
+      font-size: clamp(34px, 4vw, 46px);
+      font-weight: 700;
+      color: #6ef2e2;
+      line-height: 1.2;
+      margin: 8px 0;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .swatch {
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      background: var(--white);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    .swatch:hover { transform: translateY(-5px); }
+    .swatch-color { height: 92px; }
+    .swatch-info { padding: 10px 8px; text-align: center; font-size: 12.5px; font-weight: 700; }
+
+    /* ================= 09. HI-FI SCREENS & DASHBOARD & VIDEO ================= */
+    .showcase-stage {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 60%, #145a52 100%);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      color: var(--white);
+      box-shadow: var(--shadow-pop);
+      margin-bottom: 24px;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .stage-carousel-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .active-screen-frame {
+      background: var(--white);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+      text-align: center;
+      color: var(--navy);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .active-screen-frame img {
+      width: 100%;
+      max-width: 270px;
+      max-height: 460px;
+      height: auto;
+      object-fit: contain;
+      border-radius: 20px;
+      display: block;
+    }
+
+    .screen-pills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .screen-pill-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      color: var(--white);
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: right;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .screen-pill-btn:hover,
+    .screen-pill-btn.active-pill {
+      background: var(--teal);
+      border-color: #6ef2e2;
+    }
+
+    /* لوحة التحكم التفاعلية المدمجة */
+    .dashboard-embed {
+      --primary: #229789;
+      --primary-dark: #187267;
+      --primary-soft: #e3f4ef;
+      --dark: #14213d;
+      --grey: #6b7280;
+      --bg: #f4f8f7;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+      --warning: #d97706;
+      background: var(--bg);
+      color: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-pop);
+      display: flex;
+      min-height: 460px;
+      max-height: 82vh;
+      overflow: auto;
+      margin-bottom: 24px;
+      text-align: right;
+    }
+
+    .dashboard-embed .sidebar {
+      width: 210px;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dashboard-embed .brand {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--dark);
+      padding: 4px 10px 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dashboard-embed .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), #38bdf8);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .dashboard-embed .nav-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--grey);
+      padding: 9px 12px;
+      border-radius: 10px;
+      text-align: right;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .dashboard-embed .nav-btn:hover { background: #f3f4f6; color: var(--dark); }
+    .dashboard-embed .nav-btn.active {
+      background: linear-gradient(90deg, var(--primary-soft), #f0fdfa);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .dashboard-embed .main { flex: 1; padding: 16px 18px; width: 100%; min-width: 0; }
+    .dashboard-embed .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .dashboard-embed .topbar h3 { font-size: 18px; font-weight: 800; }
+    .dashboard-embed .topbar p { color: var(--grey); font-size: 12px; }
+
+    .dashboard-embed .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dashboard-embed .btn-primary { background: var(--primary); color: #fff; }
+    .dashboard-embed .btn-primary:hover { background: var(--primary-dark); }
+    .dashboard-embed .btn-outline { background: #fff; color: var(--dark); border: 1px solid var(--border); }
+    .dashboard-embed .btn-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+    .dashboard-embed .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .dashboard-embed .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .dashboard-embed .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dashboard-embed .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), #38bdf8);
+    }
+
+    .dashboard-embed .stat-card.warn::before { background: linear-gradient(90deg, var(--warning), #fbbf24); }
+    .dashboard-embed .stat-card.dark-top::before { background: linear-gradient(90deg, var(--dark), #334155); }
+    .dashboard-embed .stat-label { color: var(--grey); font-size: 11.5px; font-weight: 600; }
+    .dashboard-embed .stat-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0 2px; }
+    .dashboard-embed .stat-card.warn .stat-value { color: var(--warning); }
+    .dashboard-embed .stat-card.dark-top .stat-value { color: var(--dark); }
+    .dashboard-embed .stat-sub { color: var(--grey); font-size: 11px; }
+
+    .dashboard-embed .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .dashboard-embed .chart-box { position: relative; height: 200px; width: 100%; }
+
+    .dashboard-embed .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .dashboard-embed .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .dashboard-embed .panel-title { font-size: 14px; font-weight: 700; }
+
+    .dashboard-embed .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .dashboard-embed .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--grey);
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dashboard-embed .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .dashboard-embed .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .dashboard-embed table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
+    .dashboard-embed th, .dashboard-embed td { padding: 8px; border-bottom: 1px solid #f1f5f4; text-align: right; }
+    .dashboard-embed th { color: var(--grey); font-size: 11.5px; font-weight: 700; background: #fafafa; }
+    .dashboard-embed .badge {
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .dashboard-embed .badge-primary { background: var(--primary-soft); color: var(--primary-dark); }
+    .dashboard-embed .badge-warn { background: #fef3c7; color: #92400e; }
+    .dashboard-embed .badge-dark { background: #e5e7eb; color: var(--dark); }
+
+    .dashboard-embed .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .dashboard-embed .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .dashboard-embed .field label { font-size: 12px; font-weight: 700; }
+    .dashboard-embed .field input, .dashboard-embed .field select, .dashboard-embed .field textarea {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 12px;
+      color: var(--dark);
+      background: #fff;
+      width: 100%;
+    }
+    .dashboard-embed .field textarea { min-height: 60px; resize: vertical; }
+
+    .dashboard-embed .dash-section { display: none; }
+    .dashboard-embed .dash-section.active { display: block; }
+
+    .dashboard-embed .notice {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    /* نافذة تكبير الواجهات (Lightbox) */
+    .lightbox-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 15, 29, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox-modal.open { display: flex; }
+    .lightbox-content {
+      max-width: 720px;
+      width: 100%;
+      background: var(--white);
+      border-radius: 22px;
+      padding: 18px;
+      text-align: center;
+      position: relative;
+    }
+    .lightbox-content img {
+      max-height: 75vh;
+      width: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: var(--navy);
+      color: #fff;
+      border: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .video-showcase-box {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-pop);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .video-frame {
+      max-width: 820px;
+      margin: 14px auto 0;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #090f1d;
+      box-shadow: 0 18px 40px rgba(20, 33, 61, 0.2);
+      border: 2px solid rgba(34, 151, 137, 0.3);
+    }
+
+    .video-frame video,
+    .video-frame iframe {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      height: auto;
+      max-height: 460px;
+      display: block;
+      border: 0;
+    }
+
+    /* ================= 10. THANK YOU ================= */
+    .thank-you {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 45%, var(--teal-dark) 100%);
+      color: var(--white);
+      text-align: center;
+      padding: 72px 36px;
+    }
+
+    .thank-you h2 { font-size: clamp(28px, 3.5vw, 40px); font-weight: 700; margin-bottom: 10px; }
+    .thank-you p { font-size: 17px; opacity: 0.92; }
+
+    /* تحسين إضافي لمتصفحات الجوال (مثل WhatsApp/Safari) */
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    .video-frame video {
+      background: #090f1d;
+    }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @media (max-width: 1180px) {
+      section, .hero { padding: 40px 32px; }
+      body.fit-screen .hero,
+      body.fit-screen section[id],
+      body.fit-screen footer.thank-you { padding: 32px 32px; }
+      .process-flow { flex-wrap: wrap; }
+      .step-card { flex: 1 1 calc(33.333% - 16px); min-width: 180px; }
+      .step-arrow { display: none; }
+    }
+
+    @media (max-width: 960px) {
+      .container { width: 100%; margin: 0; border-radius: 0; }
+      .hero, .overview-grid, .ps-grid, .brand-grid, .stage-carousel-grid, .persona-callout-stage {
+        grid-template-columns: 1fr;
+      }
+      .stage-nav {
+        position: static;
+        width: 100%;
+        margin: 0;
+        border-radius: 0;
+        padding: 10px 14px;
+        gap: 0;
+      }
+      .stage-nav-header {
+        display: flex;
+      }
+      .stage-links {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        width: 100%;
+        padding-top: 10px;
+        margin-top: 10px;
+        border-top: 1px solid rgba(110, 242, 226, 0.22);
+        max-height: 70vh;
+        overflow-y: auto;
+      }
+      .stage-nav.menu-open .stage-links {
+        display: flex;
+      }
+      .stage-link {
+        padding: 10px 12px;
+        font-size: 13.5px;
+      }
+      .arrow-callout.right-side,
+      .arrow-callout.left-side {
+        flex-direction: column;
+        text-align: center;
+      }
+      .pointer-arrow { transform: rotate(90deg); }
+      .dashboard-embed { flex-direction: column; max-height: none; }
+      .dashboard-embed .sidebar { width: 100%; height: auto; flex-direction: row; overflow-x: auto; padding: 10px; border-left: 0; border-bottom: 1px solid var(--border); }
+      .dashboard-embed .brand { border: 0; margin: 0; padding: 6px 10px; white-space: nowrap; }
+      .dashboard-embed .nav-btn { width: auto; white-space: nowrap; }
+      .dashboard-embed .stats-grid, .dashboard-embed .charts-grid { grid-template-columns: repeat(2, 1fr); }
+      .active-screen-frame img { max-width: 240px; max-height: 410px; }
+      .process-flow { flex-direction: column; gap: 10px; }
+      .step-card { flex: 1 1 100%; }
+      .swatches { grid-template-columns: repeat(2, 1fr); }
+      section, .hero { padding: 36px 20px; }
+      .hero h1 { font-size: 32px; }
+    }
+
+    @media (max-width: 600px) {
+      .dashboard-embed .stats-grid, .dashboard-embed .charts-grid { grid-template-columns: 1fr; }
+      .hero-stats { flex-direction: column; }
+      .stat-pill { width: 100%; }
+      .swatches { gap: 10px; }
+      .swatch-color { height: 74px; }
+      .video-showcase-box { padding: 16px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="scroll-bar" id="scrollBar"></div>
+<div class="copy-toast" id="copyToast">تم نسخ الكود</div>
+
+<!-- شريط التنقل التفاعلي أثناء العرض -->
+<nav class="stage-nav" id="stageNav" aria-label="تنقل سريع بين أقسام العرض">
+  <div class="stage-nav-header">
+    <span class="stage-nav-title">MockToHire</span>
+    <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-expanded="false" aria-controls="stageLinks" aria-label="فتح أو إغلاق القائمة">
+      <span id="mobileMenuIcon">☰</span>
+      <span>القائمة</span>
+    </button>
+  </div>
+  <div class="stage-links" id="stageLinks">
+    <a href="#overview-section" class="stage-link active">01 نظرة عامة</a>
+    <a href="#problem-section" class="stage-link">02 المشكلة والحل</a>
+    <a href="#process-section" class="stage-link">03 المراحل</a>
+    <a href="#personas-section" class="stage-link">04 الشخصيات</a>
+    <a href="#ia-section" class="stage-link">05 المعمارية</a>
+    <a href="#user-flow-section" class="stage-link">رحلة المستخدم</a>
+    <a href="#comp-section" class="stage-link">06 المقارنة</a>
+    <a href="#brand-section" class="stage-link">07 الهوية</a>
+    <a href="#hifi-section" class="stage-link">08 الواجهات والفيديو</a>
+  </div>
+
+</nav>
+
+<div class="container">
+
+  <!-- 1. HERO -->
+  <header class="hero">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="hero-content reveal visible">
+      <div class="brand-pill">
+        <span class="pulse-dot"></span>
+        <span>MockToHire • دراسة حالة UI/UX</span>
+      </div>
+      <h1>منصتك الذكية للمقابلات <span>والتوظيف</span></h1>
+      <p>منصة متكاملة لإدارة الوظائف والمقابلات التدريبية بالصوت والكاميرا، مع تقييم فوري وتقارير شاملة للباحثين عن عمل والشركات.</p>
+
+      <div class="hero-actions">
+        <a href="#hifi-section" class="btn-glow">استعرض الواجهات والفيديو</a>
+        <a href="#process-section" class="btn-ghost">رحلة التصميم</a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-pill"><strong>4 أسابيع</strong><span>مدة التنفيذ</span></div>
+        <div class="stat-pill"><strong>Flutter & Firebase</strong><span>التقنيات الأساسية</span></div>
+        <div class="stat-pill"><strong>AI Voice & Cam</strong><span>تقييم ذكي فوري</span></div>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal visible">
+      <img src="hero-phone.png" alt="واجهة تطبيق MockToHire">
+    </div>
+  </header>
+
+  <!-- 2. نظرة عامة والأدوات -->
+  <section id="overview-section" class="reveal">
+    <div class="sec-header">
+      <span class="sec-tag">01 • نظرة عامة</span>
+      <h2>فكرة المشروع والأدوات المستخدمة</h2>
+      <p>دمج تجربة المستخدم السلسة مع الذكاء الاصطناعي لتحويل القلق من المقابلات إلى جاهزية حقيقية.</p>
+    </div>
+
+    <div class="overview-grid">
+      <div class="card">
+        <h3>نظرة عامة على التطبيق</h3>
+        <p>يقدم <strong>MockToHire</strong> بيئة تفاعلية تحاكي المقابلات الوظيفية الحقيقية بالصوت والكاميرا، مع تحليل فوري للإجابات وتقارير أداء دقيقة تساعد الباحث عن عمل على تطوير مهاراته، وتمكّن الشركات من فرز المرشحين بكفاءة وسرعة.</p>
+      </div>
+      <div class="card">
+        <h3>الأدوات والتقنيات المستخدمة</h3>
+        <p>اعتمد التطبيق في بناء الواجهات والمنطق البرمجي على حزمة متكاملة من التقنيات الحديثة:</p>
+        <div class="tools-list">
+          <span class="tool-chip" data-tool-info="Flutter UI: بناء واجهات مستجيبة وسلسة متوافقة مع الأنظمة المختلفة بتجربة موحدة.">Flutter UI</span>
+          <span class="tool-chip" data-tool-info="Firebase Auth: إدارة تسجيل الدخول وإنشاء الحسابات والتحقق من هوية المتقدمين والشركات.">Firebase Auth</span>
+          <span class="tool-chip" data-tool-info="Cloud Firestore: تخزين بيانات الوظائف، طلبات التقديم، حالات الطلب، وتقارير المقابلات فورياً.">Cloud Firestore</span>
+          <span class="tool-chip" data-tool-info="Speech-to-Text: تحويل إجابات المرشح الصوتية إلى نص لتحليل المحتوى والوضوح.">Speech-to-Text</span>
+          <span class="tool-chip" data-tool-info="Camera Live Stream: تفعيل البث المباشر للكاميرا أثناء المقابلة التجريبية لمحاكاة الواقع.">Camera Live Stream</span>
+          <span class="tool-chip" data-tool-info="VS Code: بيئة التطوير الرئيسية لكتابة الكود واختباره وربط الخدمات السحابية.">VS Code</span>
+          <span class="tool-chip" data-tool-info="Figma: تصميم الهيكلة، الإطارات السلكية، النظام البصري، والواجهات النهائية.">Figma</span>
+        </div>
+        <div class="tool-note-box" id="toolNoteBox">اضغط على أي أداة لمعرفة دورها في MockToHire.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. الفجوة في السوق والحل -->
+  <section id="problem-section" class="band-teal reveal">
+    <div class="sec-header">
+      <span class="sec-tag">02 • المشكلة والحل</span>
+      <h2>الفجوة في سوق العمل بغزة وكيف نعالجها</h2>
+      <p>انطلاقاً من تحديات الكفاءات في غزة مع العمل عن بُعد وشدة المنافسة المحلية والدولية.</p>
+    </div>
+
+    <div class="ps-grid" id="psGrid">
+      <div class="ps-box">
+        <h3>الفجوة في السوق (واقع غزة)</h3>
+        <div class="ps-item seq-ps" data-seq="1">
+          <span class="num-badge">01</span>
+          <p><strong>فجوة معرفة التخصصات المحلية:</strong> مع دخول مؤسسات أجنبية جديدة إلى قطاع غزة، ينقصها تصور واضح ودقيق عن المجالات والتخصصات الحقيقية التي يبرع فيها أبناء القطاع.</p>
+        </div>
+        <div class="ps-item seq-ps" data-seq="2">
+          <span class="num-badge">02</span>
+          <p><strong>صعوبة الوصول والفرز الموثوق:</strong> تفتقر الجهات الخارجية إلى قناة مباشرة وموحّدة لاكتشاف الكفاءات المؤهلة واختبار جاهزيتها العملية قبل إشغال فرقها بمقابلات أولية طويلة.</p>
+        </div>
+        <div class="ps-item seq-ps" data-seq="3">
+          <span class="num-badge">03</span>
+          <p><strong>غياب معيار تقييم يبني الثقة:</strong> عدم وجود تقارير أولية قابلة للمقارنة يجعل قرار استقطاب الكفاءات المحلية أبطأ وأكثر تردداً.</p>
+        </div>
+      </div>
+
+      <div class="ps-box">
+        <h3>الحل الذي يقدمه MockToHire</h3>
+        <div class="ps-item seq-ps" data-seq="4">
+          <span class="num-badge teal">01</span>
+          <p><strong>إبراز تخصصات غزة للمؤسسات الأجنبية:</strong> تنظيم الوظائف والملفات والمهارات في بيئة موحدة تساعد الجهات الوافدة على رؤية الكفاءات المتاحة حسب التخصص.</p>
+        </div>
+        <div class="ps-item seq-ps" data-seq="5">
+          <span class="num-badge teal">02</span>
+          <p><strong>مقابلة ذكية مرتبطة بالشاغر:</strong> فرز أولي بالصوت والكاميرا يختبر ملاءمة المتقدم لمتطلبات المؤسسة الأجنبية قبل المقابلة الرسمية.</p>
+        </div>
+        <div class="ps-item seq-ps" data-seq="6">
+          <span class="num-badge teal">03</span>
+          <p><strong>تقارير تقييم داعمة للقرار:</strong> تزويد المؤسسات بتقارير واضحة وسريعة، ومنح المتقدمين متابعة شفافة لحالة طلباتهم.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. مراحل التصميم -->
+  <section id="process-section" class="bg-soft reveal">
+    <div class="sec-header">
+      <span class="sec-tag">03 • منهجية العمل</span>
+      <h2>مراحل التصميم (Design Process)</h2>
+      <p>رحلة تصميم منظمة من فهم احتياجات المستخدمين حتى الوصول إلى الواجهات النهائية.</p>
+    </div>
+
+    <div class="process-flow">
+      <div class="step-card active-step" data-step-title="1. التعاطف (Empathize)" data-step-output="المخرجات: مقابلات واستبيانات مع الباحثين عن عمل ومسؤولي التوظيف.">
+        <div class="step-icon">1</div>
+        <h4>التعاطف</h4>
+        <p>فهم تحديات الباحثين عن عمل وفريق التوظيف عبر المقابلات والاستبيانات.</p>
+      </div>
+
+      <div class="step-arrow" aria-hidden="true">←</div>
+
+      <div class="step-card" data-step-title="2. التحديد (Define)" data-step-output="المخرجات: تحديد فجوات السوق ومعايير التقييم الفوري وإدارة الطلبات.">
+        <div class="step-icon">2</div>
+        <h4>التحديد</h4>
+        <p>تحليل البيانات وتحديد المشكلات الجوهرية ونقاط الألم بدقة.</p>
+      </div>
+
+      <div class="step-arrow" aria-hidden="true">←</div>
+
+      <div class="step-card" data-step-title="3. الفكرة (Ideate)" data-step-output="المخرجات: رسم معمارية المعلومات (IA) ومسارات المستخدم للمتقدم والشركة.">
+        <div class="step-icon">3</div>
+        <h4>الفكرة</h4>
+        <p>العصف الذهني ورسم تدفق المستخدم (User Flow) وهيكلة المزايا.</p>
+      </div>
+
+      <div class="step-arrow" aria-hidden="true">←</div>
+
+      <div class="step-card" data-step-title="4. التصميم (Design)" data-step-output="المخرجات: إطارات سلكية وهوية بصرية وواجهات نهائية عالية الدقة.">
+        <div class="step-icon">4</div>
+        <h4>التصميم</h4>
+        <p>بناء الإطارات السلكية (Wireframes) والنماذج التفاعلية الأولية.</p>
+      </div>
+
+      <div class="step-arrow" aria-hidden="true">←</div>
+
+      <div class="step-card" data-step-title="5. الاختبار (Test)" data-step-output="المخرجات: اختبار قابلية الاستخدام وتحسين وضوح الشاشات والتقارير.">
+        <div class="step-icon">5</div>
+        <h4>الاختبار</h4>
+        <p>اختبار قابلية الاستخدام وتحسين التجربة قبل الإطلاق النهائي.</p>
+      </div>
+    </div>
+
+    <div class="process-inspector" id="processInspector">
+      <strong id="inspectorTitle" style="color:var(--teal-dark);font-size:15px;">1. التعاطف (Empathize)</strong>
+      <p id="inspectorOutput" style="color:var(--navy);font-size:13.5px;margin-top:3px;">المخرجات: مقابلات واستبيانات مع الباحثين عن عمل ومسؤولي التوظيف.</p>
+    </div>
+  </section>
+
+  <!-- 5. شخصيات المستخدمين -->
+  <section id="personas-section" class="bg-teal-soft reveal">
+    <div class="sec-header">
+      <span class="sec-tag">04 • شخصيات المستخدمين</span>
+      <h2>الباحثون عن عمل ومسؤول التوظيف</h2>
+      <p>نماذج واقعية تمثل المستخدمين الأساسيين لمنصة MockToHire واحتياجاتهم داخل التطبيق.</p>
+    </div>
+
+    <div class="personas-stack">
+      <div class="persona-row-block">
+        <div class="persona-top-info">
+          <span class="girl-role-badge">الباحثون عن عمل</span>
+          <h3>سارة أحمد • 25 سنة</h3>
+          <div class="girl-meta">— مطوّرة واجهات أمامية — غزة</div>
+        </div>
+
+        <div class="persona-callout-stage">
+          <div class="arrow-callout right-side">
+            <div class="callout-bubble">
+              <strong>الاحتياج الأساسي</strong>
+              تدريب عملي على أسئلة الوظيفة قبل المقابلة الفعلية بثقة وتقييم فوري يوضح نقاط القوة والتحسين.
+            </div>
+            <span class="pointer-arrow" aria-hidden="true">→</span>
+          </div>
+
+          <div class="girl-photo-frame">
+            <img src="persona-sara.webp" alt="سارة أحمد - الباحثة عن عمل" onerror="this.src='hero-phone.png'">
+          </div>
+
+          <div class="arrow-callout left-side">
+            <div class="callout-bubble">
+              <strong>الهدف في المنصة</strong>
+              متابعة سهلة لحالة الطلبات ومواعيد المقابلات دون توتر أو ضبابية.
+            </div>
+            <span class="pointer-arrow" aria-hidden="true">←</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="persona-row-block">
+        <div class="persona-top-info">
+          <span class="girl-role-badge">مسؤول التوظيف (HR)</span>
+          <h3>ليلى الخطيب • 32 سنة</h3>
+          <div class="girl-meta">— أخصائية استقطاب مواهب — غزة</div>
+        </div>
+
+        <div class="persona-callout-stage">
+          <div class="arrow-callout right-side">
+            <div class="callout-bubble">
+              <strong>الاحتياج الأساسي</strong>
+              فرز سريع للمرشحين عبر تقارير تقييم أولية واضحة وتقليل المقابلات الاستكشافية غير المثمرة.
+            </div>
+            <span class="pointer-arrow" aria-hidden="true">→</span>
+          </div>
+
+          <div class="girl-photo-frame">
+            <img src="persona-layla.webp" alt="ليلى الخطيب - مسؤولة التوظيف" onerror="this.src='hero-phone.png'">
+          </div>
+
+          <div class="arrow-callout left-side">
+            <div class="callout-bubble">
+              <strong>الهدف في المنصة</strong>
+              تنظيم مواعيد المقابلات (وجاهي / أونلاين) واتخاذ قرارات توظيف أسرع وأدق.
+            </div>
+            <span class="pointer-arrow" aria-hidden="true">←</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. معمارية المعلومات -->
+  <section id="ia-section" class="bg-soft reveal">
+    <div class="sec-header">
+      <span class="sec-tag">05 • معمارية المعلومات</span>
+      <h2>Information Architecture</h2>
+      <p>هيكلة الصفحات وتنظيم المحتوى والأقسام الرئيسية داخل تطبيق MockToHire للمتقدم والشركة.</p>
+    </div>
+
+    <div class="ia-switch-bar">
+      <button type="button" class="filter-chip active" data-ia-target="user-ia">المخطط العام للنظام (المتقدم والمنصة)</button>
+      <button type="button" class="filter-chip" data-ia-target="company-ia">معمارية معلومات الشركة (Company IA)</button>
+    </div>
+
+    <div class="ia-wrapper active-ia" id="user-ia">
+      <div class="ia-flow">
+        <div class="ia-top-row">
+          <div class="ia-node outline">البريد الإلكتروني</div>
+          <div class="ia-node">إنشاء حساب</div>
+          <div class="ia-node outline">المصادقة والدخول</div>
+          <div class="ia-node">تسجيل الدخول</div>
+          <div class="ia-node outline">استعادة كلمة المرور</div>
+        </div>
+
+        <div class="ia-connector-v"></div>
+
+        <div style="text-align:center;">
+          <span class="ia-node navy" style="display:inline-block;padding:8px 28px;font-size:13.5px;">الرئيسية</span>
+        </div>
+
+        <div class="ia-connector-v"></div>
+
+        <div class="ia-branches">
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">الوظائف</div>
+            <div class="ia-sub-item">تصفح الوظائف المتاحة</div>
+            <div class="ia-sub-item">تفاصيل الوظيفة والتقديم عليها</div>
+            <div class="ia-sub-note">السيرة الذاتية، المهارات، خطاب التغطية</div>
+            <div class="ia-sub-item">البحث والفلترة حسب التخصص والوظيفة</div>
+            <div class="ia-sub-item">طلباتي وحالة التقديم</div>
+          </div>
+
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">المقابلة الذكية</div>
+            <div class="ia-sub-item">التحقق من صلاحية المقابلة ومنع تكرارها</div>
+            <div class="ia-sub-item">الكاميرا والمايكروفون والتعرف على الصوت</div>
+            <div class="ia-sub-item">الإجابة على الأسئلة مع التقييم الفوري</div>
+            <div class="ia-sub-item">إنهاء المقابلة وحفظ البيانات في Firestore</div>
+          </div>
+
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">التقارير والمتقدمون</div>
+            <div class="ia-sub-item">للمتقدم</div>
+            <ul class="ia-detail-list">
+              <li>عرض تقرير المقابلة والنتيجة الإجمالية وتفاصيل الأسئلة</li>
+            </ul>
+            <div class="ia-sub-item">للشركة</div>
+            <ul class="ia-detail-list">
+              <li>فرز المتقدمين حسب التبويبات واتخاذ القرار</li>
+            </ul>
+          </div>
+
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">الحساب والإعدادات</div>
+            <div class="ia-sub-item">الملف الشخصي</div>
+            <div class="ia-sub-item">السيرة الذاتية والمهارات</div>
+            <div class="ia-sub-item">تسجيل الخروج</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ia-wrapper" id="company-ia">
+      <div class="ia-flow">
+        <div style="text-align:center;">
+          <span class="ia-company-badge">معمارية معلومات الشركة • Company IA</span>
+        </div>
+
+        <div class="ia-top-row">
+          <div class="ia-node outline">بريد الشركة</div>
+          <div class="ia-node">تسجيل حساب شركة</div>
+          <div class="ia-node outline">بوابة مصادقة الشركات</div>
+          <div class="ia-node">تسجيل دخول الشركة</div>
+          <div class="ia-node outline">بيانات الاعتماد</div>
+        </div>
+
+        <div class="ia-connector-v"></div>
+
+        <div style="text-align:center;">
+          <span class="ia-node navy" style="display:inline-block;padding:8px 28px;font-size:13.5px;">الرئيسية للشركة</span>
+        </div>
+
+        <div class="ia-connector-v"></div>
+
+        <div class="ia-branches">
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">إدارة الوظائف</div>
+            <div class="ia-sub-item">نشر وظيفة جديدة</div>
+            <div class="ia-sub-note">المسمى، الوصف، المتطلبات، أسئلة المقابلة</div>
+            <div class="ia-sub-item">تعديل أو إغلاق الوظائف المنشورة</div>
+            <div class="ia-sub-item">متابعة عدد المتقدمين لكل شاغر</div>
+          </div>
+
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">المتقدمون والفرز</div>
+            <div class="ia-sub-item">فرز المتقدمين حسب التبويبات</div>
+            <div class="ia-sub-note">الكل • مقابلة تجريبية • جديد • قرار نهائي</div>
+            <div class="ia-sub-item">مراجعة السيرة الذاتية وملف المتقدم</div>
+            <div class="ia-sub-item">تحديث حالة الطلب بوضوح</div>
+          </div>
+
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">التقارير والقرار</div>
+            <div class="ia-sub-item">استعراض تقرير المقابلة الأولي</div>
+            <ul class="ia-detail-list">
+              <li>النتيجة الإجمالية ونقاط القوة والضعف</li>
+            </ul>
+            <div class="ia-sub-item">اتخاذ القرار (قبول / رفض / نهائي)</div>
+            <div class="ia-sub-item">حجز موعد مقابلة (وجاهي / أونلاين)</div>
+          </div>
+
+          <div class="ia-col">
+            <div class="ia-node" style="width:100%;">حساب الشركة</div>
+            <div class="ia-sub-item">ملف الشركة وهويتها</div>
+            <div class="ia-sub-item">إدارة الوظائف المنشورة</div>
+            <div class="ia-sub-item">تسجيل الخروج</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- قسم رحلة المستخدم التفاعلية -->
+  <section id="user-flow-section" class="bg-soft reveal">
+    <style>
+      #user-flow-section {
+        padding: 70px 20px;
+        direction: rtl;
+        font-family: inherit;
+      }
+
+      #user-flow-section .flow-wrapper {
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+
+      #user-flow-section .flow-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 24px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 12px 18px;
+        border-radius: 16px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      }
+
+      #user-flow-section .flow-switch {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      #user-flow-section .flow-tab-btn {
+        padding: 9px 18px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        font-weight: 700;
+        font-size: 13.5px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+      }
+
+      #user-flow-section .flow-tab-btn:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+
+      #user-flow-section .flow-tab-btn.active {
+        background: #14b8a6;
+        color: #ffffff;
+        border-color: #14b8a6;
+        box-shadow: 0 4px 12px rgba(20, 184, 166, 0.25);
+      }
+
+      #user-flow-section .play-sim-btn {
+        padding: 9px 18px;
+        border-radius: 10px;
+        border: 1px solid #99f6e4;
+        background: #f0fdfa;
+        color: #0f766e;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.25s ease;
+      }
+
+      #user-flow-section .play-sim-btn:hover {
+        background: #ccfbf1;
+        transform: translateY(-1px);
+      }
+
+      #user-flow-section .flow-canvas {
+        position: relative;
+        background-color: #f8fafc;
+        background-image:
+          radial-gradient(#cbd5e1 1px, transparent 1px),
+          radial-gradient(circle at 50% 0%, rgba(20, 184, 166, 0.06), transparent 65%);
+        background-size: 22px 22px, 100% 100%;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 36px 28px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+      }
+
+      #user-flow-section .flow-svg-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      #user-flow-section .flow-path-base {
+        fill: none;
+        stroke: #cbd5e1;
+        stroke-width: 2.5;
+      }
+
+      #user-flow-section .flow-path-pulse {
+        fill: none;
+        stroke: #14b8a6;
+        stroke-width: 2.5;
+        stroke-dasharray: 8 10;
+        animation: flowDash 1.4s linear infinite;
+      }
+
+      @keyframes flowDash {
+        to {
+          stroke-dashoffset: -36;
+        }
+      }
+
+      #user-flow-section .nodes-grid {
+        position: relative;
+        z-index: 2;
+        display: none;
+        gap: 44px 28px;
+      }
+
+      #user-flow-section .nodes-grid.active {
+        display: grid;
+      }
+
+      #user-flow-section #companyFlowGraph {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      #user-flow-section #companyFlowGraph .node-step-5 { grid-column: 4; grid-row: 2; }
+      #user-flow-section #companyFlowGraph .node-step-6 { grid-column: 3; grid-row: 2; }
+      #user-flow-section #companyFlowGraph .node-step-7 { grid-column: 2; grid-row: 2; }
+
+      #user-flow-section #candidateFlowGraph {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      #user-flow-section #candidateFlowGraph .node-step-4 { grid-column: 3; grid-row: 2; }
+      #user-flow-section #candidateFlowGraph .node-step-5 { grid-column: 2; grid-row: 2; }
+      #user-flow-section #candidateFlowGraph .node-step-6 { grid-column: 1; grid-row: 2; }
+
+      #user-flow-section .flow-node {
+        position: relative;
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 18px;
+        padding: 16px;
+        color: #1e293b;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+      }
+
+      #user-flow-section .flow-node:hover,
+      #user-flow-section .flow-node.is-highlighted {
+        transform: translateY(-6px) scale(1.02);
+        border-color: #14b8a6;
+        background: #ffffff;
+        box-shadow: 0 14px 28px rgba(20, 184, 166, 0.14), 0 0 0 3px rgba(20, 184, 166, 0.12);
+      }
+
+      #user-flow-section .node-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+
+      #user-flow-section .node-num {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #f0fdfa;
+        color: #0f766e;
+        border: 1px solid #99f6e4;
+      }
+
+      #user-flow-section .node-tag-type {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #94a3b8;
+      }
+
+      #user-flow-section .flow-node h4 {
+        margin: 0 0 8px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f172a;
+      }
+
+      #user-flow-section .flow-node p {
+        margin: 0 0 12px;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: #475569;
+      }
+
+      #user-flow-section .node-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+
+      #user-flow-section .node-chip {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #e2e8f0;
+      }
+
+      #user-flow-section .node-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0d9488;
+      }
+
+      #user-flow-section .decision-pills {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+      }
+
+      #user-flow-section .pill-accept {
+        flex: 1;
+        text-align: center;
+        padding: 5px 6px;
+        border-radius: 8px;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        font-size: 10.5px;
+        font-weight: 700;
+      }
+
+      #user-flow-section .pill-reject {
+        flex: 1;
+        text-align: center;
+        padding: 5px 6px;
+        border-radius: 8px;
+        background: #fff1f2;
+        color: #be123c;
+        border: 1px solid #fecdd3;
+        font-size: 10.5px;
+        font-weight: 700;
+      }
+
+      @media (max-width: 1024px) {
+        #user-flow-section { padding: 36px 16px; }
+        #user-flow-section .flow-canvas { padding: 20px 14px; }
+        #user-flow-section #companyFlowGraph,
+        #user-flow-section #candidateFlowGraph {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 16px;
+        }
+        #user-flow-section .flow-node {
+          grid-column: auto !important;
+          grid-row: auto !important;
+        }
+        #user-flow-section .flow-svg-layer {
+          display: none;
+        }
+      }
+
+      @media (max-width: 600px) {
+        #user-flow-section #companyFlowGraph,
+        #user-flow-section #candidateFlowGraph {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+
+    <div class="flow-wrapper">
+      <div class="sec-header" style="text-align:center; margin-bottom:26px;">
+        <span class="sec-tag">خريطة التفاعل الحية • Interactive User Flow</span>
+        <h2>رحلة المستخدم داخل MockToHire</h2>
+        <p>اضغط على أي خطوة لاستكشافها أو شغّل المحاكاة التفاعلية لتتبع مراحل الدخول والتقييم والقرارات داخل التطبيق.</p>
+      </div>
+
+      <div class="flow-controls">
+        <div class="flow-switch">
+          <button type="button" class="flow-tab-btn active" data-flow="companyFlowGraph">مسار الشركة (التوظيف الذكي)</button>
+          <button type="button" class="flow-tab-btn" data-flow="candidateFlowGraph">مسار المتقدم (الباحث عن عمل)</button>
+        </div>
+        <button type="button" class="play-sim-btn" id="simulateFlowBtn">▶ محاكاة المسار خطوة بخطوة</button>
+      </div>
+
+      <div class="flow-canvas" id="flowCanvas">
+        <svg class="flow-svg-layer" id="flowSvgLayer"></svg>
+
+        <!-- 1. مسار الشركة -->
+        <div id="companyFlowGraph" class="nodes-grid active">
+          <div class="flow-node is-highlighted" data-step="1">
+            <div>
+              <div class="node-header">
+                <span class="node-num">01 • الدخول</span>
+                <span class="node-tag-type">Auth Screen</span>
+              </div>
+              <h4>تسجيل دخول الشركة</h4>
+              <p>إدخال البريد الإلكتروني وكلمة المرور أو إنشاء حساب منشأة للوصول إلى مساحة التوظيف.</p>
+              <div class="node-chips">
+                <span class="node-chip">تسجيل الدخول</span>
+                <span class="node-chip">حساب شركة</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: الرئيسية</span>
+              <span>←</span>
+            </div>
+          </div>
+
+          <div class="flow-node" data-step="2">
+            <div>
+              <div class="node-header">
+                <span class="node-num">02 • الرئيسية</span>
+                <span class="node-tag-type">Dashboard</span>
+              </div>
+              <h4>لوحة التحكم ونشر الوظائف</h4>
+              <p>استعراض المؤشرات الذكية وإضافة وظيفة جديدة (+) مع تحديد المسمى والراتب.</p>
+              <div class="node-chips">
+                <span class="node-chip">لوحة المؤشرات</span>
+                <span class="node-chip">إضافة وظيفة (+)</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: استقبال الطلبات</span>
+              <span>←</span>
+            </div>
+          </div>
+
+          <div class="flow-node" data-step="3">
+            <div>
+              <div class="node-header">
+                <span class="node-num">03 • التقديم</span>
+                <span class="node-tag-type">CV Screening</span>
+              </div>
+              <h4>تقديم الـ CV ومعاينته</h4>
+              <p>وصول طلبات المتقدمين الجدد، ومعاينة السيرة الذاتية، المهارات، وخطاب التغطية.</p>
+              <div class="node-chips">
+                <span class="node-chip">معاينة CV</span>
+                <span class="node-chip">Cover Letter</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: الفرز الأولي</span>
+              <span>←</span>
+            </div>
+          </div>
+
+          <div class="flow-node" data-step="4">
+            <div>
+              <div class="node-header">
+                <span class="node-num">04 • القرار الأول</span>
+                <span class="node-tag-type">Initial Filter</span>
+              </div>
+              <h4>قبول أو رفض للمقابلة التجريبية</h4>
+              <p>تقرر الشركة بناءً على السيرة الذاتية تأهيل المتقدم للمقابلة الذكية أو رفض الطلب مبدئياً.</p>
+            </div>
+            <div class="node-trigger">
+              <div class="decision-pills">
+                <span class="pill-accept">✓ قبول للمقابلة</span>
+                <span class="pill-reject">✕ رفض مبدئي</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-node node-step-5" data-step="5">
+            <div>
+              <div class="node-header">
+                <span class="node-num">05 • المقابلة</span>
+                <span class="node-tag-type">AI Interview</span>
+              </div>
+              <h4>المقابلة التجريبية الذكية</h4>
+              <p>يجري المتقدم المقبول المقابلة عبر الذكاء الاصطناعي ليتم تحليل إجاباته وتقييم مهاراته.</p>
+              <div class="node-chips">
+                <span class="node-chip">مقابلة تجريبية</span>
+                <span class="node-chip">تقييم تلقائي</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: إصدار التقرير</span>
+              <span>→</span>
+            </div>
+          </div>
+
+          <div class="flow-node node-step-6" data-step="6">
+            <div>
+              <div class="node-header">
+                <span class="node-num">06 • التقرير</span>
+                <span class="node-tag-type">AI Report</span>
+              </div>
+              <h4>استعراض تقرير المقابلة</h4>
+              <p>مراجعة تقرير الأداء التفصيلي ونسبة المطابقة (مثل 60%) ونقاط القوة والتحسين.</p>
+              <div class="node-chips">
+                <span class="node-chip">نتيجة المقابلة %</span>
+                <span class="node-chip">عرض التقرير</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: القرار النهائي</span>
+              <span>→</span>
+            </div>
+          </div>
+
+          <div class="flow-node node-step-7" data-step="7">
+            <div>
+              <div class="node-header">
+                <span class="node-num">07 • الحسم</span>
+                <span class="node-tag-type">Final Decision</span>
+              </div>
+              <h4>قبول أو رفض نهائي</h4>
+              <p>بناءً على نتائج التقرير، تتخذ الشركة القرار النهائي بقبول المرشح للتواصل أو الرفض.</p>
+            </div>
+            <div class="node-trigger">
+              <div class="decision-pills">
+                <span class="pill-accept">✓ قبول للتواصل</span>
+                <span class="pill-reject">✕ رفض / خلص</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. مسار المتقدم -->
+        <div id="candidateFlowGraph" class="nodes-grid">
+          <div class="flow-node is-highlighted" data-step="1">
+            <div>
+              <div class="node-header">
+                <span class="node-num">01 • الدخول</span>
+                <span class="node-tag-type">Login & Onboarding</span>
+              </div>
+              <h4>تسجيل الدخول وإعداد الحساب</h4>
+              <p>تسجيل الدخول أو إنشاء حساب باحث عن عمل، رفع السيرة الذاتية (CV)، وتحديد المهارات.</p>
+              <div class="node-chips">
+                <span class="node-chip">تسجيل الدخول</span>
+                <span class="node-chip">رفع CV</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: استعراض الوظائف</span>
+              <span>←</span>
+            </div>
+          </div>
+
+          <div class="flow-node" data-step="2">
+            <div>
+              <div class="node-header">
+                <span class="node-num">02 • الاستكشاف</span>
+                <span class="node-tag-type">Job Feed</span>
+              </div>
+              <h4>استعراض الفرص الوظيفية</h4>
+              <p>تصفح الوظائف المتاحة ومعرفة تفاصيل الراتب ونمط العمل والوظائف المدعومة بـ AI.</p>
+              <div class="node-chips">
+                <span class="node-chip">فرص عن بعد</span>
+                <span class="node-chip">مقابلة ذكية</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: تقديم الطلب</span>
+              <span>←</span>
+            </div>
+          </div>
+
+          <div class="flow-node" data-step="3">
+            <div>
+              <div class="node-header">
+                <span class="node-num">03 • التقديم</span>
+                <span class="node-tag-type">Application</span>
+              </div>
+              <h4>تقديم السيرة الذاتية والطلب</h4>
+              <p>إرفاق السيرة الذاتية وكتابة خطاب التغطية وانتظار موافقة الشركة على المقابلة.</p>
+              <div class="node-chips">
+                <span class="node-chip">تقديم CV</span>
+                <span class="node-chip">Cover Letter</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: الطلبات النشطة</span>
+              <span>↓</span>
+            </div>
+          </div>
+
+          <div class="flow-node node-step-4" data-step="4">
+            <div>
+              <div class="node-header">
+                <span class="node-num">04 • التأهل</span>
+                <span class="node-tag-type">Active Status</span>
+              </div>
+              <h4>قبول الطلب وبدء المقابلة</h4>
+              <p>عند قبول الشركة للـ CV، يُفتح للمتقدم خيار بدء المقابلة التجريبية الذكية.</p>
+              <div class="node-chips">
+                <span class="node-chip">مقبول للمقابلة</span>
+                <span class="node-chip">إشعار فوري</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: جلسة المقابلة</span>
+              <span>→</span>
+            </div>
+          </div>
+
+          <div class="flow-node node-step-5" data-step="5">
+            <div>
+              <div class="node-header">
+                <span class="node-num">05 • التقييم AI</span>
+                <span class="node-tag-type">Mock Interview</span>
+              </div>
+              <h4>إجراء المقابلة التجريبية</h4>
+              <p>الإجابة عن أسئلة مخصصة للوظيفة مع تحليل فوري لمستوى الأداء والمطابقة.</p>
+              <div class="node-chips">
+                <span class="node-chip">أسئلة مخصصة</span>
+                <span class="node-chip">تحليل AI</span>
+              </div>
+            </div>
+            <div class="node-trigger">
+              <span>الانتقال: التقرير والنتيجة</span>
+              <span>→</span>
+            </div>
+          </div>
+
+          <div class="flow-node node-step-6" data-step="6">
+            <div>
+              <div class="node-header">
+                <span class="node-num">06 • النتيجة</span>
+                <span class="node-tag-type">Report & Decision</span>
+              </div>
+              <h4>التقرير ونقاط التحسين</h4>
+              <p>استعراض نسبة التقييم ونقاط التحسين، وإرسال التقرير للشركة لاتخاذ القرار النهائي.</p>
+            </div>
+            <div class="node-trigger">
+              <div class="decision-pills">
+                <span class="pill-accept">✓ قبول نهائي للتواصل</span>
+                <span class="pill-reject">✕ اعتذار / رفض</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const section = document.getElementById('user-flow-section');
+        if (!section) return;
+
+        const canvas = section.querySelector('#flowCanvas');
+        const svgLayer = section.querySelector('#flowSvgLayer');
+        const tabs = section.querySelectorAll('.flow-tab-btn');
+        const grids = section.querySelectorAll('.nodes-grid');
+        const simBtn = section.querySelector('#simulateFlowBtn');
+
+        let simTimer = null;
+
+        function drawConnectors() {
+          if (!canvas || !svgLayer) return;
+          svgLayer.innerHTML = '';
+
+          if (window.innerWidth <= 1024) return;
+
+          const activeGrid = section.querySelector('.nodes-grid.active');
+          if (!activeGrid) return;
+
+          const nodes = Array.from(activeGrid.querySelectorAll('.flow-node')).sort(
+            (a, b) => Number(a.dataset.step) - Number(b.dataset.step)
+          );
+
+          const wrapIndex = activeGrid.id === 'companyFlowGraph' ? 3 : 2;
+          const canvasRect = canvas.getBoundingClientRect();
+
+          for (let i = 0; i < nodes.length - 1; i++) {
+            const curr = nodes[i].getBoundingClientRect();
+            const next = nodes[i + 1].getBoundingClientRect();
+
+            let d = '';
+
+            if (i === wrapIndex) {
+              const startX = curr.left + curr.width / 2 - canvasRect.left;
+              const startY = curr.bottom - canvasRect.top;
+              const endX = next.left + next.width / 2 - canvasRect.left;
+              const endY = next.top - canvasRect.top;
+              const midY = (startY + endY) / 2;
+
+              d = `M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${endY}`;
+            } else if (i < wrapIndex) {
+              const startX = curr.left - canvasRect.left;
+              const startY = curr.top + curr.height / 2 - canvasRect.top;
+              const endX = next.right - canvasRect.left;
+              const endY = next.top + next.height / 2 - canvasRect.top;
+              const ctrlOffset = Math.abs(startX - endX) * 0.45;
+
+              d = `M ${startX} ${startY} C ${startX - ctrlOffset} ${startY}, ${endX + ctrlOffset} ${endY}, ${endX} ${endY}`;
+            } else {
+              const startX = curr.right - canvasRect.left;
+              const startY = curr.top + curr.height / 2 - canvasRect.top;
+              const endX = next.left - canvasRect.left;
+              const endY = next.top + next.height / 2 - canvasRect.top;
+              const ctrlOffset = Math.abs(endX - startX) * 0.45;
+
+              d = `M ${startX} ${startY} C ${startX + ctrlOffset} ${startY}, ${endX - ctrlOffset} ${endY}, ${endX} ${endY}`;
+            }
+
+            const basePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            basePath.setAttribute('d', d);
+            basePath.setAttribute('class', 'flow-path-base');
+
+            const pulsePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pulsePath.setAttribute('d', d);
+            pulsePath.setAttribute('class', 'flow-path-pulse');
+
+            svgLayer.appendChild(basePath);
+            svgLayer.appendChild(pulsePath);
+          }
+        }
+
+        function highlightStep(grid, stepNum) {
+          const nodes = grid.querySelectorAll('.flow-node');
+          nodes.forEach((n) => {
+            n.classList.toggle('is-highlighted', Number(n.dataset.step) === stepNum);
+          });
+        }
+
+        function stopSimulation() {
+          if (simTimer) {
+            clearInterval(simTimer);
+            simTimer = null;
+          }
+          if (simBtn) simBtn.textContent = '▶ محاكاة المسار خطوة بخطوة';
+        }
+
+        function startSimulation() {
+          stopSimulation();
+          const activeGrid = section.querySelector('.nodes-grid.active');
+          if (!activeGrid) return;
+
+          const totalSteps = activeGrid.querySelectorAll('.flow-node').length;
+          let step = 1;
+          highlightStep(activeGrid, step);
+          if (simBtn) simBtn.textContent = '⏸ إيقاف المحاكاة';
+
+          simTimer = setInterval(() => {
+            step = step >= totalSteps ? 1 : step + 1;
+            highlightStep(activeGrid, step);
+          }, 1300);
+        }
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            stopSimulation();
+            const targetId = tab.getAttribute('data-flow');
+
+            tabs.forEach((t) => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            grids.forEach((g) => {
+              const isActive = g.id === targetId;
+              g.classList.toggle('active', isActive);
+              if (isActive) highlightStep(g, 1);
+            });
+
+            requestAnimationFrame(drawConnectors);
+          });
+        });
+
+        section.querySelectorAll('.flow-node').forEach((node) => {
+          node.addEventListener('click', () => {
+            stopSimulation();
+            const parentGrid = node.closest('.nodes-grid');
+            highlightStep(parentGrid, Number(node.dataset.step));
+          });
+        });
+
+        if (simBtn) {
+          simBtn.addEventListener('click', () => {
+            if (simTimer) {
+              stopSimulation();
+            } else {
+              startSimulation();
+            }
+          });
+        }
+
+        window.addEventListener('resize', drawConnectors);
+        setTimeout(drawConnectors, 100);
+      })();
+    </script>
+  </section>
+
+  <!-- 7. التحليل التنافسي -->
+  <section id="comp-section" class="reveal">
+    <div class="sec-header">
+      <span class="sec-tag">06 • التحليل التنافسي</span>
+      <h2>التحليل التنافسي</h2>
+      <p>مقارنة ميزات منصة MOCKTOHIRE مع أبرز المنصات المنافسة لإبراز نقاط التميز والقيمة المضافة للتطبيق.</p>
+    </div>
+
+    <div class="comp-matrix-box">
+      <table class="comp-matrix">
+        <thead>
+          <tr>
+            <th class="feature-col-head">اسم المنصة</th>
+            <th class="competitor-head">MOCKTOHIRE</th>
+            <th class="competitor-head">Gaza Talent</th>
+            <th class="competitor-head">Big Interview</th>
+            <th class="competitor-head">FORASNA</th>
+            <th class="competitor-head">LinkedIn</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="feature-cell">عرض الوظائف والتقديم المباشر</td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+          </tr>
+          <tr>
+            <td class="feature-cell">محاكاة مقابلة ذكية حسب وصف الوظيفة</td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+          </tr>
+          <tr>
+            <td class="feature-cell">تقرير تقييم أولي شامل للطرفين</td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+          </tr>
+          <tr>
+            <td class="feature-cell">متابعة حالة الطلب وتحديثاته الفورية</td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+          </tr>
+          <tr>
+            <td class="feature-cell">الفلترة والبحث المتقدم عن الوظائف</td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+          </tr>
+          <tr>
+            <td class="feature-cell">دعم اللغة العربية والسوق المحلي</td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+            <td class="status-cell"><span class="badge-ok">✔</span></td>
+            <td class="status-cell"><span class="badge-no">✖</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 8. نظام الألوان والخطوط -->
+  <section id="brand-section" class="reveal">
+    <div class="sec-header">
+      <span class="sec-tag">07 • الهوية البصرية</span>
+      <h2>الألوان والخطوط المعتمدة</h2>
+      <p>هوية بصرية تجمع بين الاحترافية والثقة والوضوح العالي (اضغطي على أي بطاقة لون لنسخ الكود).</p>
+    </div>
+
+    <div class="brand-grid">
+      <div class="typo-showcase">
+        <span style="color:#6ef2e2;font-weight:700;">الخط المستخدم: Tajawal & Readex Pro</span>
+        <div class="typo-big">أبجد • Aa</div>
+        <p style="color:rgba(255,255,255,0.88);font-size:14.5px;">خطوط عربية عصرية ذات حضور قوي ووضوح عالٍ في العناوين الكبيرة، البطاقات، والتقارير.</p>
+      </div>
+
+      <div class="swatches">
+        <div class="swatch" data-hex="#229789">
+          <div class="swatch-color" style="background:#229789;"></div>
+          <div class="swatch-info">Primary Teal<br>#229789</div>
+        </div>
+        <div class="swatch" data-hex="#14213D">
+          <div class="swatch-color" style="background:#14213D;"></div>
+          <div class="swatch-info">Dark Navy<br>#14213D</div>
+        </div>
+        <div class="swatch" data-hex="#F7F9F8">
+          <div class="swatch-color" style="background:#F7F9F8;"></div>
+          <div class="swatch-info">Light Surface<br>#F7F9F8</div>
+        </div>
+        <div class="swatch" data-hex="#59667C">
+          <div class="swatch-color" style="background:#59667C;"></div>
+          <div class="swatch-info">Neutral Slate<br>#59667C</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. شاشات التطبيق النهائية ولوحة التحكم التفاعلية والفيديو -->
+  <section id="hifi-section" class="bg-soft reveal">
+    <div class="sec-header">
+      <span class="sec-tag">08 • واجهات التطبيق ولوحة التحكم والفيديو</span>
+      <h2>تصميم الواجهات النهائية، لوحة التحكم، وفيديو التطبيق</h2>
+      <p>تنقّل بين الشاشات بحركة سلسة أو شغّل العرض التلقائي، واستعرض لوحة التحكم التفاعلية قبل الفيديو.</p>
+    </div>
+
+    <div class="showcase-stage">
+      <div class="stage-top-bar">
+        <span style="font-weight:700;color:#6ef2e2;">استعراض تفاعلي لشاشات MockToHire</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="filter-chip" id="prevScreenBtn">← السابقة</button>
+          <button type="button" class="filter-chip active" id="autoSlideBtn">تلقائي عند الوصول (3 ثوانٍ): جاهز</button>
+          <button type="button" class="filter-chip" id="nextScreenBtn">التالية →</button>
+        </div>
+      </div>
+
+      <div class="stage-carousel-grid">
+        <div class="active-screen-frame" id="activeScreenFrame" title="اضغط للتكبير">
+          <img id="activeScreenImg" src="screen-01-login.png" alt="تجربة دخول سلسة">
+          <h4 id="activeScreenCaption" style="margin-top:14px;font-size:17px;">تجربة دخول سلسة</h4>
+        </div>
+
+        <div class="screen-pills-list">
+          <button type="button" class="screen-pill-btn active-pill" data-img="screen-01-login.png" data-title="تجربة دخول سلسة">01 • تجربة دخول سلسة</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-02-jobs.png" data-title="استعراض الفرص الوظيفية">02 • استعراض الفرص الوظيفية</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-03-applications.png" data-title="استعراض الطلبات">03 • استعراض الطلبات</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-04-report.png" data-title="نتائج واضحة ونقاط التحسين">04 • نتائج واضحة ونقاط التحسين</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-05-company-home.webp" data-title="الرئيسية للشركة">05 • الرئيسية للشركة</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-06-applicants.webp" data-title="المتقدمون">06 • المتقدمون</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-07-active-orders.png" data-title="الطلبات النشطة">07 • الطلبات النشطة</button>
+          <button type="button" class="screen-pill-btn" data-img="screen-08-add-job.png" data-title="إضافة الوظائف">08 • إضافة الوظائف</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- لوحة التحكم التفاعلية المدمجة -->
+    <div class="dashboard-embed" id="mocktohireDashboard">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-dot"></span> Mocktohire</div>
+        <button type="button" class="nav-btn active" data-tab="overview">نظرة عامة</button>
+        <button type="button" class="nav-btn" data-tab="jobs">الوظائف</button>
+        <button type="button" class="nav-btn" data-tab="applicants">المتقدمون</button>
+        <button type="button" class="nav-btn" data-tab="team">فريق العمل</button>
+        <button type="button" class="nav-btn" data-tab="profile">ملف الشركة</button>
+      </aside>
+
+      <div class="main">
+        <div class="topbar">
+          <div>
+            <h3 id="pageTitle">نظرة عامة</h3>
+            <p id="companySubtitle">متابعة فورية لبيانات مشروع Mocktohire</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnExportCsv">تصدير المتقدمين CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnToggleConfig">إعدادات Firebase</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRefresh">تحديث فوري</button>
+          </div>
+        </div>
+
+        <!-- إعدادات Firebase -->
+        <div class="panel" id="configPanel" style="display:none;">
+          <div class="panel-title" style="margin-bottom:8px;">ربط Firebase Web Config</div>
+          <div class="notice">
+            الصقي بيانات مشروعكِ (<b>projectId: mocktohire</b>) من <b>Project settings → Your apps → Web app</b> ثم اضغطي حفظ.
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>apiKey</label><input id="cfg_apiKey" placeholder="AIza..." /></div>
+            <div class="field"><label>authDomain</label><input id="cfg_authDomain" placeholder="mocktohire.firebaseapp.com" /></div>
+            <div class="field"><label>projectId</label><input id="cfg_projectId" placeholder="mocktohire" /></div>
+            <div class="field"><label>storageBucket</label><input id="cfg_storageBucket" placeholder="mocktohire.appspot.com" /></div>
+            <div class="field"><label>messagingSenderId</label><input id="cfg_messagingSenderId" placeholder="44939328851" /></div>
+            <div class="field"><label>appId</label><input id="cfg_appId" placeholder="1:44939328851:web:..." /></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnSaveConfig">حفظ والاتصال</button>
+        </div>
+
+        <!-- 1. نظرة عامة -->
+        <div class="dash-section active" id="sec-overview">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">الوظائف المنشورة</div>
+              <div class="stat-value" id="statJobs">0</div>
+              <div class="stat-sub" id="statActiveJobs">نشطة: 0</div>
+            </div>
+            <div class="stat-card dark-top">
+              <div class="stat-label">إجمالي المتقدمين</div>
+              <div class="stat-value" id="statApplicants">0</div>
+              <div class="stat-sub" id="statFinalStage">قرار نهائي: 0</div>
+            </div>
+            <div class="stat-card warn">
+              <div class="stat-label">متوسط نسبة المطابقة</div>
+              <div class="stat-value" id="statMatch">0%</div>
+              <div class="stat-sub">بناءً على بيانات المتقدمين</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">أعضاء الفريق</div>
+              <div class="stat-value" id="statTeam">0</div>
+              <div class="stat-sub">مجموعة team_members</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="panel">
+              <div class="panel-title" style="margin-bottom:8px;">توزيع مراحل التوظيف</div>
+              <div class="chart-box"><canvas id="stageChart"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-title" style="margin-bottom:8px;">نسب المطابقة للمتقدمين (%)</div>
+              <div class="chart-box"><canvas id="matchChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. الوظائف -->
+        <div class="dash-section" id="sec-jobs">
+          <div class="panel">
+            <div class="panel-title" style="margin-bottom:8px;">إضافة وظيفة جديدة</div>
+            <form id="jobForm">
+              <div class="form-grid">
+                <div class="field"><label>المسمى الوظيفي</label><input id="jobTitle" required placeholder="مثال: مطور تطبيقات Flutter" /></div>
+                <div class="field"><label>اسم الشركة</label><input id="jobCompany" placeholder="شركة آفاق التقنية" /></div>
+                <div class="field"><label>الموقع</label><input id="jobLocation" placeholder="غزة، فلسطين" /></div>
+                <div class="field">
+                  <label>الحالة</label>
+                  <select id="jobStatus">
+                    <option value="نشطة">نشطة</option>
+                    <option value="مسودة">مسودة</option>
+                    <option value="مغلقة">مغلقة</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit">حفظ الوظيفة</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">قائمة الوظائف</div>
+              <div class="filters" id="jobFilters">
+                <button type="button" class="chip active" data-status="الكل">الكل</button>
+                <button type="button" class="chip" data-status="نشطة">نشطة</button>
+                <button type="button" class="chip" data-status="مسودة">مسودة</button>
+                <button type="button" class="chip" data-status="مغلقة">مغلقة</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الوظيفة</th>
+                    <th>الشركة</th>
+                    <th>الموقع</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="jobsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. المتقدمون -->
+        <div class="dash-section" id="sec-applicants">
+          <div class="panel">
+            <div class="panel-title" style="margin-bottom:8px;">إضافة طلب متقدم</div>
+            <form id="appForm">
+              <div class="form-grid">
+                <div class="field"><label>اسم المتقدم</label><input id="appName" required placeholder="مثال: أحمد محمود" /></div>
+                <div class="field"><label>الوظيفة المتقدم لها</label><input id="appJob" required placeholder="مطور تطبيقات Flutter" /></div>
+                <div class="field"><label>نسبة المطابقة (%)</label><input id="appMatch" type="number" min="0" max="100" value="80" /></div>
+                <div class="field">
+                  <label>المرحلة</label>
+                  <select id="appStatus">
+                    <option value="جديد">جديد</option>
+                    <option value="مقابلة تجريبية">مقابلة تجريبية</option>
+                    <option value="قرار نهائي">قرار نهائي</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit">إضافة المتقدم</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">قائمة المتقدمين</div>
+              <div class="filters" id="appFilters">
+                <button type="button" class="chip active" data-stage="الكل">الكل</button>
+                <button type="button" class="chip" data-stage="جديد">جديد</button>
+                <button type="button" class="chip" data-stage="مقابلة تجريبية">مقابلة تجريبية</button>
+                <button type="button" class="chip" data-stage="قرار نهائي">قرار نهائي</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الاسم</th>
+                    <th>الوظيفة</th>
+                    <th>المطابقة</th>
+                    <th>المرحلة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="appsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. فريق العمل -->
+        <div class="dash-section" id="sec-team">
+          <div class="panel">
+            <div class="panel-title" style="margin-bottom:8px;">إضافة عضو جديد للفريق</div>
+            <form id="teamForm">
+              <div class="form-grid">
+                <div class="field"><label>اسم العضو</label><input id="teamName" required placeholder="اسم العضو" /></div>
+                <div class="field"><label>البريد الإلكتروني</label><input id="teamEmail" type="email" placeholder="name@company.com" /></div>
+                <div class="field"><label>الدور الوظيفي</label><input id="teamRole" value="مسؤول مراجعة (Recruiter)" /></div>
+                <div class="field">
+                  <label>الصلاحية</label>
+                  <select id="teamPerm">
+                    <option value="صلاحية جزئية">صلاحية جزئية</option>
+                    <option value="صلاحية كاملة">صلاحية كاملة</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit">إضافة عضو</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title" style="margin-bottom:8px;">أعضاء الفريق والصلاحيات</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الاسم</th>
+                    <th>البريد</th>
+                    <th>الدور</th>
+                    <th>الصلاحية</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="teamTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. ملف الشركة -->
+        <div class="dash-section" id="sec-profile">
+          <div class="panel">
+            <div class="panel-title" style="margin-bottom:8px;">معلومات الشركة والملف التعريفي</div>
+            <form id="profileForm">
+              <div class="form-grid">
+                <div class="field"><label>اسم الشركة</label><input id="profName" value="شركة آفاق التقنية" /></div>
+                <div class="field"><label>البريد الإلكتروني</label><input id="profEmail" value="info@afaq-tech.com" /></div>
+                <div class="field"><label>التخصص</label><input id="profSpec" value="تطوير تطبيقات الويب والـ موبايل" /></div>
+                <div class="field"><label>الموقع</label><input id="profLoc" value="غزة، فلسطين" /></div>
+              </div>
+              <div class="field">
+                <label>نبذة عن الشركة</label>
+                <textarea id="profAbout">شركة رائدة في تطوير البرمجيات والحلول الرقمية وتصميم واجهات المستخدم.</textarea>
+              </div>
+              <button class="btn btn-primary" type="submit">حفظ بيانات الشركة</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- قسم الفيديو التعريفي للتطبيق -->
+    <div class="video-showcase-box">
+      <span class="sec-tag">فيديو استعراض التطبيق</span>
+      <h3 style="font-size:21px;font-weight:700;margin-top:4px;">مشاهدة سريعة لتجربة MockToHire</h3>
+
+      <div class="video-frame">
+        <video controls muted loop playsinline preload="metadata">
+          <source src="demo-video.mp4" type="video/mp4">
+          المتصفح لا يدعم تشغيل الفيديو.
+        </video>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. الخاتمة -->
+  <footer class="thank-you reveal">
+    <h2>شكراً على المشاهدة</h2>
+    <p>MockToHire — نحو تجربة توظيف ومقابلات أكثر ذكاءً ووضوحاً</p>
+  </footer>
+
+</div>
+
+<!-- نافذة معاينة مكبرة للواجهات -->
+<div class="lightbox-modal" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+  <div class="lightbox-content">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="إغلاق">✕</button>
+    <img id="lightboxImg" src="" alt="">
+    <h4 id="lightboxTitle" style="margin-top:12px;font-size:18px;color:var(--navy);"></h4>
+  </div>
+</div>
+
+<script>
+  const copyToast = document.getElementById('copyToast');
+  let toastTimer;
+  function showToast(msg) {
+    copyToast.textContent = msg;
+    copyToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => copyToast.classList.remove('show'), 2000);
+  }
+
+  const stageNav = document.getElementById('stageNav');
+  const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+  const mobileMenuIcon = document.getElementById('mobileMenuIcon');
+
+  function setMobileMenu(open) {
+    if (!stageNav || !mobileMenuToggle) return;
+    stageNav.classList.toggle('menu-open', open);
+    mobileMenuToggle.setAttribute('aria-expanded', String(open));
+    if (mobileMenuIcon) mobileMenuIcon.textContent = open ? '✕' : '☰';
+  }
+
+  if (mobileMenuToggle) {
+    mobileMenuToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = stageNav.classList.contains('menu-open');
+      setMobileMenu(!isOpen);
+    });
+  }
+
+  document.querySelectorAll('.stage-link').forEach(link => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth <= 960) setMobileMenu(false);
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (window.innerWidth <= 960 && stageNav && stageNav.classList.contains('menu-open') && !stageNav.contains(e.target)) {
+      setMobileMenu(false);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 960) setMobileMenu(false);
+  });
+
+
+
+  const scrollBar = document.getElementById('scrollBar');
+  const stageLinks = document.querySelectorAll('.stage-link');
+  const sections = document.querySelectorAll('section[id]');
+
+  window.addEventListener('scroll', () => {
+    const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+    const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    scrollBar.style.width = (scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0) + '%';
+
+    let currentId = '';
+    sections.forEach(sec => {
+      const top = sec.offsetTop - 160;
+      if (scrollTop >= top) currentId = sec.getAttribute('id');
+    });
+    if (currentId) {
+      stageLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+      });
+    }
+  }, { passive: true });
+
+
+
+  const seqItems = Array.from(document.querySelectorAll('.seq-ps'));
+  let seqTimer = null;
+  let seqTimeout = null;
+  let isProblemInView = false;
+
+  function resetSeqItems() {
+    clearInterval(seqTimer);
+    clearTimeout(seqTimeout);
+    seqTimer = null;
+    seqTimeout = null;
+    seqItems.forEach(el => {
+      el.classList.remove('shown-seq', 'current-seq');
+    });
+  }
+
+  function startTwoSecondSequence() {
+    resetSeqItems();
+
+    const gapItems = seqItems.filter(el => Number(el.dataset.seq) <= 3);
+    const solutionItems = seqItems.filter(el => Number(el.dataset.seq) > 3);
+
+    const runGroup = (groupItems, onComplete) => {
+      if (!groupItems.length) {
+        if (onComplete) onComplete();
+        return;
+      }
+
+      let idx = 0;
+      const showNext = () => {
+        seqItems.forEach(el => {
+          el.classList.toggle('current-seq', el === groupItems[idx]);
+        });
+        groupItems[idx].classList.add('shown-seq');
+        idx++;
+
+        if (idx >= groupItems.length) {
+          clearInterval(seqTimer);
+          seqTimer = null;
+          seqTimeout = setTimeout(() => {
+            seqItems.forEach(el => el.classList.remove('current-seq'));
+            if (onComplete) onComplete();
+          }, 1000);
+        }
+      };
+
+      showNext();
+      seqTimer = setInterval(showNext, 2000);
+    };
+
+    runGroup(gapItems, () => {
+      seqTimeout = setTimeout(() => {
+        runGroup(solutionItems);
+      }, 15000);
+    });
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        if (entry.target.id === 'problem-section' && !isProblemInView) {
+          isProblemInView = true;
+          startTwoSecondSequence();
+        }
+      } else if (entry.target.id === 'problem-section') {
+        isProblemInView = false;
+        resetSeqItems();
+      }
+    });
+  }, { threshold: 0.2 });
+  const revealEls = document.querySelectorAll('.reveal');
+  revealEls.forEach(el => observer.observe(el));
+  setTimeout(() => {
+    revealEls.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.15) el.classList.add('visible');
+    });
+  }, 300);
+
+  const toolNoteBox = document.getElementById('toolNoteBox');
+  document.querySelectorAll('.tool-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.tool-chip').forEach(c => c.classList.remove('active-tool'));
+      chip.classList.add('active-tool');
+      toolNoteBox.textContent = chip.getAttribute('data-tool-info');
+    });
+  });
+
+  const inspectorTitle = document.getElementById('inspectorTitle');
+  const inspectorOutput = document.getElementById('inspectorOutput');
+  document.querySelectorAll('.step-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.step-card').forEach(c => c.classList.remove('active-step'));
+      card.classList.add('active-step');
+      inspectorTitle.textContent = card.getAttribute('data-step-title');
+      inspectorOutput.textContent = card.getAttribute('data-step-output');
+    });
+  });
+
+  const iaButtons = document.querySelectorAll('.filter-chip[data-ia-target]');
+  const iaWrappers = document.querySelectorAll('.ia-wrapper');
+  iaButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      iaButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const targetId = btn.getAttribute('data-ia-target');
+      iaWrappers.forEach(w => w.classList.toggle('active-ia', w.id === targetId));
+    });
+  });
+
+  document.querySelectorAll('.ia-col').forEach(col => {
+    const headNode = col.querySelector('.ia-node');
+    if (headNode) {
+      headNode.addEventListener('click', (e) => {
+        e.stopPropagation();
+        col.classList.toggle('highlighted-col');
+      });
+    }
+  });
+
+  document.querySelectorAll('.comp-matrix tbody tr').forEach(tr => {
+    tr.addEventListener('click', () => {
+      tr.classList.toggle('highlight-row');
+    });
+  });
+
+  document.querySelectorAll('.swatch').forEach(swatch => {
+    swatch.addEventListener('click', () => {
+      const hex = swatch.getAttribute('data-hex');
+      if (navigator.clipboard) navigator.clipboard.writeText(hex).catch(() => {});
+      showToast(`تم نسخ الكود: ${hex}`);
+    });
+  });
+
+  const screenPills = Array.from(document.querySelectorAll('.screen-pill-btn'));
+  const activeScreenImg = document.getElementById('activeScreenImg');
+  const activeScreenCaption = document.getElementById('activeScreenCaption');
+  const activeScreenFrame = document.getElementById('activeScreenFrame');
+  const prevScreenBtn = document.getElementById('prevScreenBtn');
+  const nextScreenBtn = document.getElementById('nextScreenBtn');
+  const autoSlideBtn = document.getElementById('autoSlideBtn');
+  const showcaseStage = document.querySelector('.showcase-stage');
+
+  let screenIndex = 0;
+  let slideTimer = null;
+  let manualPaused = false;
+  let isStageInView = false;
+
+  function selectScreen(index) {
+    screenIndex = (index + screenPills.length) % screenPills.length;
+    const pill = screenPills[screenIndex];
+    screenPills.forEach(p => p.classList.remove('active-pill'));
+    pill.classList.add('active-pill');
+
+    activeScreenImg.src = pill.getAttribute('data-img');
+    activeScreenImg.alt = pill.getAttribute('data-title');
+    activeScreenCaption.textContent = pill.getAttribute('data-title');
+  }
+
+  function updateAutoSlideButton() {
+    if (manualPaused) {
+      autoSlideBtn.textContent = 'تلقائي عند الوصول (3 ثوانٍ): متوقف';
+      autoSlideBtn.classList.remove('active');
+    } else {
+      autoSlideBtn.textContent = slideTimer
+        ? 'تلقائي عند الوصول (3 ثوانٍ): يعمل'
+        : 'تلقائي عند الوصول (3 ثوانٍ): جاهز';
+      autoSlideBtn.classList.add('active');
+    }
+  }
+
+  function startScreenAutoSlide(fromBeginning = true) {
+    stopScreenAutoSlide();
+    if (manualPaused) return;
+    if (fromBeginning) {
+      selectScreen(0);
+    }
+    slideTimer = setInterval(() => {
+      selectScreen(screenIndex + 1);
+    }, 3000);
+    updateAutoSlideButton();
+  }
+
+  function stopScreenAutoSlide() {
+    clearInterval(slideTimer);
+    slideTimer = null;
+    updateAutoSlideButton();
+  }
+
+  screenPills.forEach((pill, i) => {
+    pill.addEventListener('click', () => {
+      selectScreen(i);
+      if (!manualPaused) {
+        startScreenAutoSlide(false);
+      }
+    });
+  });
+
+  prevScreenBtn.addEventListener('click', () => {
+    selectScreen(screenIndex - 1);
+    if (!manualPaused) {
+      startScreenAutoSlide(false);
+    }
+  });
+
+  nextScreenBtn.addEventListener('click', () => {
+    selectScreen(screenIndex + 1);
+    if (!manualPaused) {
+      startScreenAutoSlide(false);
+    }
+  });
+
+  autoSlideBtn.addEventListener('click', () => {
+    manualPaused = !manualPaused;
+    if (manualPaused) {
+      stopScreenAutoSlide();
+      showToast('تم إيقاف التبديل التلقائي للصور');
+    } else {
+      startScreenAutoSlide(false);
+      showToast('تم تفعيل التبديل التلقائي للصور');
+    }
+  });
+
+  if (showcaseStage) {
+    const stageObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && !isStageInView) {
+          isStageInView = true;
+          startScreenAutoSlide(true);
+        } else if (!entry.isIntersecting && isStageInView) {
+          isStageInView = false;
+          stopScreenAutoSlide();
+          selectScreen(0);
+        }
+      });
+    }, { threshold: 0.35 });
+
+    stageObserver.observe(showcaseStage);
+  }
+
+  const lightboxModal = document.getElementById('lightboxModal');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxTitle = document.getElementById('lightboxTitle');
+  const lightboxClose = document.getElementById('lightboxClose');
+
+  activeScreenFrame.addEventListener('click', () => {
+    lightboxImg.src = activeScreenImg.src;
+    lightboxImg.alt = activeScreenCaption.textContent;
+    lightboxTitle.textContent = activeScreenCaption.textContent;
+    lightboxModal.classList.add('open');
+  });
+
+  function closeLightbox() {
+    lightboxModal.classList.remove('open');
+  }
+  lightboxClose.addEventListener('click', closeLightbox);
+  lightboxModal.addEventListener('click', (e) => {
+    if (e.target === lightboxModal) closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+</script>
+
+<script type="module">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  const STORAGE_KEY = "mocktohire_dashboard_cfg_v1";
+  let db = null;
+  let unsubs = [];
+  let jobsCache = [];
+  let appsCache = [];
+  let teamCache = [];
+  let jobFilter = "الكل";
+  let appFilter = "الكل";
+  let stageChart = null;
+  let matchChart = null;
+
+  const dashRoot = document.getElementById("mocktohireDashboard");
+  const titles = {
+    overview: "نظرة عامة",
+    jobs: "إدارة الوظائف",
+    applicants: "إدارة المتقدمين",
+    team: "فريق العمل والصلاحيات",
+    profile: "ملف الشركة"
+  };
+
+  dashRoot.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      dashRoot.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
+      dashRoot.querySelectorAll(".dash-section").forEach((s) => s.classList.remove("active"));
+      document.getElementById(`sec-${tab}`).classList.add("active");
+      document.getElementById("pageTitle").textContent = titles[tab];
+    });
+  });
+
+  const configPanel = document.getElementById("configPanel");
+  document.getElementById("btnToggleConfig").addEventListener("click", () => {
+    configPanel.style.display = configPanel.style.display === "none" ? "block" : "none";
+  });
+
+  const cfgFields = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"];
+  function loadSavedConfig() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      cfgFields.forEach((k) => {
+        if (parsed[k]) document.getElementById(`cfg_${k}`).value = parsed[k];
+      });
+      return parsed.projectId ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  document.getElementById("btnSaveConfig").addEventListener("click", () => {
+    const cfg = {};
+    cfgFields.forEach((k) => {
+      cfg[k] = document.getElementById(`cfg_${k}`).value.trim();
+    });
+    if (!cfg.projectId || !cfg.apiKey) {
+      alert("يرجى إدخال apiKey و projectId على الأقل.");
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    initFirestore(cfg);
+    configPanel.style.display = "none";
+  });
+
+  function initFirestore(cfg) {
+    unsubs.forEach((u) => u());
+    unsubs = [];
+    const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+    db = getFirestore(app);
+
+    unsubs.push(onSnapshot(collection(db, "jobs"), (snap) => {
+      jobsCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAll();
+    }));
+
+    unsubs.push(onSnapshot(collection(db, "applications"), (snap) => {
+      appsCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAll();
+    }));
+
+    unsubs.push(onSnapshot(collection(db, "team_members"), (snap) => {
+      teamCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAll();
+    }));
+
+    getDoc(doc(db, "company_profile", "main")).then((d) => {
+      if (d.exists()) {
+        const p = d.data();
+        if (p.companyName) {
+          document.getElementById("profName").value = p.companyName;
+          document.getElementById("companySubtitle").textContent = p.companyName;
+        }
+        if (p.email) document.getElementById("profEmail").value = p.email;
+        if (p.specialty) document.getElementById("profSpec").value = p.specialty;
+        if (p.location) document.getElementById("profLoc").value = p.location;
+        if (p.about) document.getElementById("profAbout").value = p.about;
+      }
+    }).catch(() => {});
+  }
+
+  function renderAll() {
+    renderOverview();
+    renderCharts();
+    renderJobs();
+    renderApplicants();
+    renderTeam();
+  }
+
+  function renderOverview() {
+    const totalJobs = jobsCache.length;
+    const activeJobs = jobsCache.filter((j) => (j.status || "نشطة") === "نشطة").length;
+    const totalApps = appsCache.length;
+
+    let finalCnt = 0, sumMatch = 0, scored = 0;
+    appsCache.forEach((a) => {
+      const st = (a.status || "جديد").trim();
+      if (st === "قرار نهائي") finalCnt++;
+      if (typeof a.matchPercentage === "number") {
+        sumMatch += a.matchPercentage;
+        scored++;
+      }
+    });
+
+    const avgMatch = scored > 0 ? `${Math.round(sumMatch / scored)}%` : "0%";
+    document.getElementById("statJobs").textContent = totalJobs;
+    document.getElementById("statActiveJobs").textContent = `نشطة: ${activeJobs}`;
+    document.getElementById("statApplicants").textContent = totalApps;
+    document.getElementById("statFinalStage").textContent = `قرار نهائي: ${finalCnt}`;
+    document.getElementById("statMatch").textContent = avgMatch;
+    document.getElementById("statTeam").textContent = teamCache.length;
+  }
+
+  function renderCharts() {
+    let newCnt = 0, trialCnt = 0, finalCnt = 0;
+    appsCache.forEach((a) => {
+      const st = (a.status || "جديد").trim();
+      if (st === "جديد") newCnt++;
+      else if (st === "مقابلة تجريبية") trialCnt++;
+      else if (st === "قرار نهائي") finalCnt++;
+    });
+
+    const stageCtx = document.getElementById("stageChart").getContext("2d");
+    if (stageChart) stageChart.destroy();
+    stageChart = new Chart(stageCtx, {
+      type: "doughnut",
+      data: {
+        labels: ["جديد", "مقابلة تجريبية", "قرار نهائي"],
+        datasets: [{
+          data: [newCnt, trialCnt, finalCnt],
+          backgroundColor: ["#229789", "#d97706", "#14213d"],
+          borderWidth: 2,
+          borderColor: "#ffffff"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "64%",
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+
+    const topApps = appsCache.slice(0, 6);
+    const labels = topApps.length ? topApps.map((a) => a.applicantName || "متقدم") : ["لا توجد بيانات"];
+    const scores = topApps.length ? topApps.map((a) => (typeof a.matchPercentage === "number" ? a.matchPercentage : 0)) : [0];
+
+    const matchCtx = document.getElementById("matchChart").getContext("2d");
+    if (matchChart) matchChart.destroy();
+    matchChart = new Chart(matchCtx, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "نسبة المطابقة %",
+          data: scores,
+          backgroundColor: "#229789",
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { min: 0, max: 100 } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function renderJobs() {
+    const tbody = document.getElementById("jobsTableBody");
+    const list = jobFilter === "الكل" ? jobsCache : jobsCache.filter((j) => (j.status || "نشطة") === jobFilter);
+    tbody.innerHTML = list.map((j) => {
+      const st = j.status || "نشطة";
+      const badgeClass = st === "نشطة" ? "badge-primary" : st === "مسودة" ? "badge-warn" : "badge-dark";
+      const nextSt = st === "نشطة" ? "مغلقة" : st === "مغلقة" ? "مسودة" : "نشطة";
+      return `
+        <tr>
+          <td><b>${esc(j.title || "بدون عنوان")}</b></td>
+          <td>${esc(j.companyName || "—")}</td>
+          <td>${esc(j.location || "—")}</td>
+          <td><span class="badge ${badgeClass}">${esc(st)}</span></td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.__toggleJobStatus('${j.id}', '${nextSt}')">تحويل لـ ${nextSt}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="window.__deleteDoc('jobs', '${j.id}')">حذف</button>
+          </td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--grey);">لا توجد وظائف</td></tr>`;
+  }
+
+  function renderApplicants() {
+    const tbody = document.getElementById("appsTableBody");
+    const list = appFilter === "الكل" ? appsCache : appsCache.filter((a) => (a.status || "جديد") === appFilter);
+    tbody.innerHTML = list.map((a) => {
+      const st = a.status || "جديد";
+      const match = typeof a.matchPercentage === "number" ? `${Math.round(a.matchPercentage)}%` : "—";
+      return `
+        <tr>
+          <td><b>${esc(a.applicantName || "متقدم")}</b></td>
+          <td>${esc(a.jobTitle || "—")}</td>
+          <td><span class="badge badge-primary">${match}</span></td>
+          <td>
+            <select onchange="window.__changeAppStatus('${a.id}', this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--border);">
+              <option value="جديد" ${st === "جديد" ? "selected" : ""}>جديد</option>
+              <option value="مقابلة تجريبية" ${st === "مقابلة تجريبية" ? "selected" : ""}>مقابلة تجريبية</option>
+              <option value="قرار نهائي" ${st === "قرار نهائي" ? "selected" : ""}>قرار نهائي</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn btn-danger btn-sm" onclick="window.__deleteDoc('applications', '${a.id}')">حذف</button>
+          </td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--grey);">لا يوجد متقدمون</td></tr>`;
+  }
+
+  function renderTeam() {
+    const tbody = document.getElementById("teamTableBody");
+    tbody.innerHTML = teamCache.map((m) => {
+      const perm = m.permission || "صلاحية جزئية";
+      const nextPerm = perm === "صلاحية كاملة" ? "صلاحية جزئية" : "صلاحية كاملة";
+      return `
+        <tr>
+          <td><b>${esc(m.name || "عضو")}</b></td>
+          <td>${esc(m.email || "—")}</td>
+          <td>${esc(m.role || "—")}</td>
+          <td><span class="badge ${perm === "صلاحية كاملة" ? "badge-primary" : "badge-warn"}">${esc(perm)}</span></td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.__togglePerm('${m.id}', '${nextPerm}')">تبديل الصلاحية</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="window.__deleteDoc('team_members', '${m.id}')">إزالة</button>
+          </td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--grey);">لا يوجد أعضاء في الفريق حالياً</td></tr>`;
+  }
+
+  document.querySelectorAll("#jobFilters .chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      document.querySelectorAll("#jobFilters .chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      jobFilter = c.dataset.status;
+      renderJobs();
+    });
+  });
+
+  document.querySelectorAll("#appFilters .chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      document.querySelectorAll("#appFilters .chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      appFilter = c.dataset.stage;
+      renderApplicants();
+    });
+  });
+
+  document.getElementById("jobForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!db) return alert("يرجى ضبط إعدادات Firebase أولاً.");
+    await addDoc(collection(db, "jobs"), {
+      title: document.getElementById("jobTitle").value.trim(),
+      companyName: document.getElementById("jobCompany").value.trim() || "شركة آفاق التقنية",
+      location: document.getElementById("jobLocation").value.trim(),
+      status: document.getElementById("jobStatus").value,
+      createdAt: serverTimestamp()
+    });
+    e.target.reset();
+  });
+
+  document.getElementById("appForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!db) return alert("يرجى ضبط إعدادات Firebase أولاً.");
+    await addDoc(collection(db, "applications"), {
+      applicantName: document.getElementById("appName").value.trim(),
+      jobTitle: document.getElementById("appJob").value.trim(),
+      matchPercentage: Number(document.getElementById("appMatch").value) || 0,
+      status: document.getElementById("appStatus").value,
+      createdAt: serverTimestamp()
+    });
+    e.target.reset();
+  });
+
+  document.getElementById("teamForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!db) return alert("يرجى ضبط إعدادات Firebase أولاً.");
+    await addDoc(collection(db, "team_members"), {
+      name: document.getElementById("teamName").value.trim(),
+      email: document.getElementById("teamEmail").value.trim(),
+      role: document.getElementById("teamRole").value.trim(),
+      permission: document.getElementById("teamPerm").value,
+      createdAt: serverTimestamp()
+    });
+    e.target.reset();
+  });
+
+  document.getElementById("profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!db) return alert("يرجى ضبط إعدادات Firebase أولاً.");
+    const companyName = document.getElementById("profName").value.trim();
+    await setDoc(doc(db, "company_profile", "main"), {
+      companyName,
+      email: document.getElementById("profEmail").value.trim(),
+      specialty: document.getElementById("profSpec").value.trim(),
+      location: document.getElementById("profLoc").value.trim(),
+      about: document.getElementById("profAbout").value.trim(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    document.getElementById("companySubtitle").textContent = companyName;
+    alert("تم حفظ بيانات الشركة.");
+  });
+
+  document.getElementById("btnExportCsv").addEventListener("click", () => {
+    const rows = [["الاسم", "الوظيفة", "نسبة المطابقة", "المرحلة"]];
+    appsCache.forEach((a) => {
+      rows.push([
+        a.applicantName || "",
+        a.jobTitle || "",
+        a.matchPercentage ?? "",
+        a.status || "جديد"
+      ]);
+    });
+    const csv = "\uFEFF" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "mocktohire-applicants.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  window.__toggleJobStatus = async (id, nextSt) => {
+    if (!db) return;
+    await updateDoc(doc(db, "jobs", id), { status: nextSt });
+  };
+
+  window.__changeAppStatus = async (id, status) => {
+    if (!db) return;
+    await updateDoc(doc(db, "applications", id), { status });
+  };
+
+  window.__togglePerm = async (id, permission) => {
+    if (!db) return;
+    await updateDoc(doc(db, "team_members", id), { permission });
+  };
+
+  window.__deleteDoc = async (colName, id) => {
+    if (!db) return;
+    if (confirm("هل أنتِ متأكدة من الحذف؟")) {
+      await deleteDoc(doc(db, colName, id));
+    }
+  };
+
+  document.getElementById("btnRefresh").addEventListener("click", renderAll);
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  const saved = loadSavedConfig();
+  if (saved) {
+    initFirestore(saved);
+  } else {
+    configPanel.style.display = "block";
+  }
+  renderCharts();
+</script>
+
+</body>
+</html>
